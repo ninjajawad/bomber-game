@@ -3,136 +3,163 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bomber Game — Héros, coffres et explosions</title>
-  <meta name="description" content="Bomber Game : un jeu pixel-art fantasy gratuit dans ton navigateur. Collectionne des héros, ouvre des coffres, détruis tout. Pièces virtuelles, aucun argent réel.">
+  <title>Bomber Game — Pose des bombes, domine l'arène</title>
+  <meta name="description" content="Bomber Game : un Bomberman nouvelle génération, gratuit dans ton navigateur. Héros à collectionner, coffres, challenges et boss. Aucun argent réel.">
+  <meta name="theme-color" content="#120d24">
+
+  <!-- Polices libres (SIL OFL) : Bebas Neue (titres), Inter (texte), Press Start 2P (logo et badges uniquement).
+       Sans connexion, le navigateur utilise les polices de secours : la page reste lisible. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;700&family=Press+Start+2P&display=swap">
+
+  <!-- Fond affiché avant le chargement de la palette (ensuite tout vient de js/constants.js) -->
+  <style>html { background: #120d24; } html:not(.ready) body { opacity: 0; }</style>
+  <noscript><style>html:not(.ready) body { opacity: 1; }</style></noscript>
+  <!-- Image du hero : préchargée (version légère sur mobile). Les autres images se chargent à l'approche de l'écran. -->
+  <link rel="preload" as="image" href="assets/hero-bg.jpg" media="(min-width: 701px)">
+  <link rel="preload" as="image" href="assets/hero-bg-sm.jpg" media="(max-width: 700px)">
   <link rel="stylesheet" href="landing/landing.css">
 </head>
 <body>
   <!-- Son : discret, mémorisé ; ne démarre qu'après la première interaction -->
-  <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Son activé — cliquer pour couper">🔊</button>
+  <button class="sound-toggle" id="sound-toggle" data-sfx type="button" aria-pressed="true" title="Son activé — cliquer pour couper">🔊</button>
   <!-- Explosion plein écran au clic sur JOUER -->
   <canvas id="fx-burst" aria-hidden="true" hidden></canvas>
 
-  <!-- 1. HERO -->
-  <header class="hero" id="top">
-    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-    <canvas id="hero-far" class="hero-layer" aria-hidden="true"></canvas>
-    <canvas id="hero-bg" aria-hidden="true"></canvas>
-    <canvas id="hero-near" class="hero-layer" aria-hidden="true"></canvas>
-    <div class="hero-inner">
-      <p class="eyebrow reveal-in" style="--d:0s">JEU GRATUIT · DANS TON NAVIGATEUR</p>
-      <h1 class="logo" aria-label="Bomber Game">
-        <span>B</span><span>O</span><span>M</span><span>B</span><span>E</span><span>R</span>
-        <small>GAME</small>
-      </h1>
-      <p class="tagline reveal-in" style="--d:.25s">Pose des bombes. Collectionne des héros légendaires.<br>Ouvre des coffres et deviens le maître du feu.</p>
-      <div class="cta-row reveal-in" style="--d:.4s">
-        <a class="btn primary big" href="game.html" id="play-btn" data-play>JOUER</a>
-        <a class="btn" href="#contact">REJOINS LA LISTE</a>
-      </div>
-      <p class="hint reveal-in" style="--d:.55s">Clavier : flèches / ZQSD · Espace = bombe · E = détonateur</p>
-      <div class="party reveal-in" id="party" style="--d:.7s" aria-hidden="true"></div>
-    </div>
-    <a class="scroll-cue" href="#features" aria-label="Découvrir le jeu">▼</a>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Bomber Game — haut de page">BOMBER<span>GAME</span></a>
+    <nav class="topnav" aria-label="Navigation">
+      <a href="#why" data-sfx>Le jeu</a>
+      <a href="#heroes" data-sfx>Héros</a>
+      <a href="#contact" data-sfx>Contact</a>
+    </nav>
   </header>
 
+  <!-- 1. HERO : accroche + démo jouée par des bots -->
+  <section class="hero" id="top">
+    <!-- Illustration plein écran (parallax) + voile sombre à gauche pour la lisibilité du texte -->
+    <div class="hero-art" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <canvas class="ambient" id="ambient" aria-hidden="true"></canvas>
+
+    <div class="hero-copy">
+      <p class="badge reveal">GRATUIT · DANS TON NAVIGATEUR</p>
+      <h1 class="headline reveal" style="--d:.08s">
+        <span class="line">POSE DES BOMBES.</span>
+        <span class="line accent">DOMINE L'ARÈNE.</span>
+      </h1>
+      <p class="sub reveal" style="--d:.16s">Le Bomberman nouvelle génération : héros, coffres, boss.</p>
+      <div class="cta reveal" style="--d:.24s">
+        <a class="btn-cta" id="play-btn" href="game.html" data-play data-sfx><span>JOUER</span></a>
+        <a class="link-ghost" href="#demo" data-sfx>Voir la démo <i aria-hidden="true">↓</i></a>
+      </div>
+    </div>
+  </section>
+
   <main>
-    <!-- 2. LE JEU -->
-    <section class="section" id="features">
-      <h2 class="section-title reveal">LE JEU</h2>
-      <div class="cards">
-        <article class="card reveal" style="--d:0s">
-          <canvas class="icon" data-sprite="item:flame" width="16" height="16" aria-hidden="true"></canvas>
-          <h3>6 power-ups</h3>
-          <p>Bombes, portée, vitesse, détonateur à distance, traverse-bombes et bouclier. Cache-les sous les blocs !</p>
+    <!-- DÉMO : la borne montre le vrai jeu, joué par des bots -->
+    <section class="demo" id="demo">
+      <figure class="cabinet reveal" id="cabinet">
+        <div class="bezel">
+          <div class="bezel-top"><i class="led"></i><span>DÉMO EN DIRECT</span><i class="led"></i></div>
+          <div class="screen">
+            <canvas id="demo-canvas" width="720" height="624" aria-label="Démonstration automatique du jeu : des bots posent des bombes et détruisent des blocs"></canvas>
+            <div class="scanlines" aria-hidden="true"></div>
+          </div>
+        </div>
+        <figcaption>Ce n'est pas une vidéo : ce sont de vrais bots qui jouent, en direct.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 2. POURQUOI JOUER : 3 points forts -->
+    <section class="section" id="why">
+      <h2 class="title reveal">POURQUOI <em>JOUER</em></h2>
+      <figure class="shot reveal">
+        <img src="assets/gameplay.jpg" width="1600" height="893" loading="lazy" decoding="async"
+             alt="Illustration : une arène de lave remplie de bombes, de blocs et de héros en plein combat">
+        <figcaption>Des arènes en feu, des bombes partout.</figcaption>
+      </figure>
+      <div class="features">
+        <article class="feature reveal" style="--d:0s" data-sfx>
+          <div class="stage" data-visual="powerups" aria-hidden="true"></div>
+          <h3>BOOSTE TES BOMBES</h3>
+          <p>6 power-ups pour ravager la map.</p>
         </article>
-        <article class="card reveal" style="--d:.1s">
-          <canvas class="icon" data-sprite="enemy:chaser" width="16" height="16" aria-hidden="true"></canvas>
-          <h3>3 types d'ennemis</h3>
-          <p>Le ballon qui rôde, le chasseur qui te traque et le fantôme qui traverse les blocs.</p>
+        <article class="feature reveal" style="--d:.1s" data-sfx>
+          <div class="stage" data-visual="heroes" aria-hidden="true"></div>
+          <h3>COLLECTIONNE LES HÉROS</h3>
+          <p>11 héros à débloquer dans des coffres.</p>
         </article>
-        <article class="card reveal" style="--d:.2s">
-          <canvas class="icon" data-sprite="exit:true" width="16" height="16" aria-hidden="true"></canvas>
-          <h3>Niveaux infinis</h3>
-          <p>Tue tout le monde, trouve la sortie cachée. Chaque niveau est plus dense, plus rapide, plus dur.</p>
-        </article>
-        <article class="card reveal" style="--d:.3s">
-          <canvas class="icon" data-sprite="heart:true" width="16" height="14" aria-hidden="true"></canvas>
-          <h3>Score &amp; top 10</h3>
-          <p>3 vies, un chrono, des bonus de temps. Entre ton pseudo et grimpe au classement.</p>
+        <article class="feature reveal" style="--d:.2s" data-sfx>
+          <div class="stage" data-visual="challenges" aria-hidden="true"></div>
+          <h3>RELÈVE LES DÉFIS</h3>
+          <p>Boss, labyrinthe, survie, pièges.</p>
         </article>
       </div>
     </section>
 
-    <!-- 2b. LES HÉROS -->
-    <section class="section" id="heroes">
-      <h2 class="section-title reveal">LES HÉROS</h2>
-      <p class="lead reveal">11 héros à collectionner. Plus ils sont rares, meilleures sont leurs stats : bombes, portée, vitesse et points de vie.</p>
-      <div class="hero-grid" id="hero-grid"></div>
-      <ul class="rarity-legend reveal" aria-label="Raretés">
-        <li class="rarity-common">Commun</li><li class="rarity-rare">Rare</li><li class="rarity-epic">Épique</li><li class="rarity-legendary">Légendaire</li>
-      </ul>
-    </section>
-
-    <!-- 2c. LES COFFRES -->
-    <section class="section alt" id="chests">
-      <h2 class="section-title reveal">LES COFFRES</h2>
-      <p class="lead reveal">Gagne des pièces en jouant (score, ennemis tués, niveaux terminés), puis ouvre un coffre pour débloquer un héros. Un doublon est converti en pièces.</p>
-      <div class="chest-grid" id="chest-grid"></div>
-      <p class="fair-note reveal">Les pièces sont virtuelles et se gagnent uniquement en jouant. Pas de cryptomonnaie, pas de NFT, aucun argent réel.</p>
-    </section>
-
-    <!-- 3. APERÇU -->
-    <section class="section alt" id="preview">
-      <h2 class="section-title reveal">APERÇU</h2>
-      <div class="preview-grid">
-        <figure class="reveal">
-          <canvas id="preview-scene" width="360" height="240" aria-label="Aperçu animé d'une explosion"></canvas>
-          <figcaption>Des explosions en croix qui détruisent les blocs</figcaption>
-        </figure>
-        <figure class="reveal" style="--d:.1s">
-          <canvas id="preview-items" width="360" height="240" aria-label="Les power-ups"></canvas>
-          <figcaption>Les power-ups à collecter</figcaption>
-        </figure>
-        <figure class="reveal" style="--d:.2s">
-          <canvas id="preview-enemies" width="360" height="240" aria-label="Les ennemis"></canvas>
-          <figcaption>Les ennemis à éliminer</figcaption>
-        </figure>
+    <!-- 3. HÉROS : carrousel -->
+    <section class="section heroes" id="heroes">
+      <div class="heroes-head">
+        <h2 class="title reveal">LES <em>HÉROS</em></h2>
+        <ul class="rarities reveal" aria-label="Raretés">
+          <li class="rarity-common">Commun</li><li class="rarity-rare">Rare</li><li class="rarity-epic">Épique</li><li class="rarity-legendary">Légendaire</li>
+        </ul>
+        <div class="carousel-btns reveal">
+          <button class="carousel-btn" id="hc-prev" type="button" aria-label="Héros précédents" data-sfx>←</button>
+          <button class="carousel-btn" id="hc-next" type="button" aria-label="Héros suivants" data-sfx>→</button>
+        </div>
       </div>
-      <div class="center reveal"><a class="btn primary" href="game.html" data-play>ESSAYER MAINTENANT</a></div>
+      <div class="track" id="hero-track" tabindex="0" aria-label="Carrousel des héros"></div>
     </section>
 
-    <!-- 4. FORMULAIRE -->
-    <section class="section" id="contact">
-      <h2 class="section-title reveal">REJOINS LA LISTE</h2>
-      <p class="lead reveal">Laisse ton pseudo et ton email pour être prévenu des nouveaux niveaux et power-ups.</p>
-      <form id="contact-form" class="form reveal" novalidate>
-        <div class="field">
-          <label for="f-pseudo">Pseudo *</label>
-          <input id="f-pseudo" name="pseudo" type="text" maxlength="20" autocomplete="nickname" aria-describedby="e-pseudo">
-          <p class="error" id="e-pseudo" role="alert"></p>
+    <!-- 4. APPEL FINAL -->
+    <section class="final" id="final" data-lazy-bg>
+      <div class="final-glow" aria-hidden="true"></div>
+      <h2 class="reveal">PRÊT À <em>JOUER</em> ?</h2>
+      <a class="btn-cta big reveal" style="--d:.1s" href="game.html" data-play data-sfx><span>JOUER MAINTENANT</span></a>
+      <p class="micro reveal" style="--d:.18s">Gratuit · Sans installation · Pièces 100 % virtuelles</p>
+    </section>
+
+    <!-- 5. FORMULAIRE (compact) -->
+    <section class="section contact" id="contact">
+      <div class="contact-copy reveal">
+        <h2 class="title small">RESTE DANS <em>LA PARTIE</em></h2>
+        <p>Laisse ton pseudo et ton email : on te prévient des nouveaux niveaux et héros.</p>
+      </div>
+      <form id="contact-form" class="form reveal" style="--d:.1s" novalidate>
+        <div class="row2">
+          <div class="field">
+            <label for="f-pseudo">Pseudo</label>
+            <input id="f-pseudo" name="pseudo" type="text" maxlength="20" autocomplete="nickname" aria-describedby="e-pseudo">
+            <p class="error" id="e-pseudo" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="f-email">Email</label>
+            <input id="f-email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="e-email">
+            <p class="error" id="e-email" role="alert"></p>
+          </div>
         </div>
         <div class="field">
-          <label for="f-email">Email *</label>
-          <input id="f-email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="e-email">
-          <p class="error" id="e-email" role="alert"></p>
-        </div>
-        <div class="field">
-          <label for="f-message">Message (optionnel)</label>
-          <textarea id="f-message" name="message" rows="4" maxlength="500"></textarea>
+          <label for="f-message">Message <small>(facultatif)</small></label>
+          <textarea id="f-message" name="message" rows="2" maxlength="500"></textarea>
         </div>
         <!-- Anti-spam : champ piège invisible, un humain ne le remplit pas -->
         <div class="trap" aria-hidden="true"><label>Ne pas remplir <input name="website" tabindex="-1" autocomplete="off"></label></div>
-        <button class="btn primary" type="submit" id="submit-btn">ENVOYER</button>
-        <p class="status" id="form-status" role="status" aria-live="polite"></p>
+        <div class="form-foot">
+          <button class="btn-solid" type="submit" id="submit-btn" data-sfx>ENVOYER</button>
+          <p class="status" id="form-status" role="status" aria-live="polite"></p>
+        </div>
       </form>
     </section>
   </main>
 
-  <!-- 5. FOOTER -->
   <footer class="footer">
-    <p>BOMBER GAME · fait en HTML5, CSS3 &amp; JavaScript vanilla · aucun asset externe</p>
-    <p><a href="game.html" data-play>Jouer</a> · <a href="#top">Haut de page</a></p>
+    <a class="brand" href="#top">BOMBER<span>GAME</span></a>
+    <p>HTML5 · CSS3 · JavaScript · Supabase — jeu gratuit, aucun argent réel.</p>
+    <p><a href="game.html" data-play data-sfx>Jouer</a> · <a href="#top" data-sfx>Haut de page</a></p>
   </footer>
 
   <script type="module" src="landing/landing.js"></script>

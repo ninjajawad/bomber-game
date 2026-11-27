@@ -1,12 +1,14 @@
 /**
- * landing.js — Animations, aperçus canvas et formulaire de la landing page.
- * Réutilise la palette et les sprites du jeu (aucune image externe).
+ * landing.js — Landing page : palette, apparition au scroll, visuels des points forts,
+ * carrousel de héros, démo automatique, son, explosion sur JOUER et formulaire.
+ * Réutilise la palette, les sprites et le moteur du jeu (aucune image externe).
  */
 import { PALETTE } from '../js/constants.js';
 import { sprites } from '../assets/sprites.js';
-import { HEROES, RARITY, rarityColor, CHESTS } from '../js/heroes.js';
-import { startHeroFx, burstAt } from './fx.js';
+import { HEROES, RARITY } from '../js/heroes.js';
+import { startAmbient, burstAt } from './fx.js';
 import { initSound, playSfx } from './sound.js';
+import { startDemo } from './demo.js';
 
 // ===========================================================================
 // CONFIGURATION DU FORMULAIRE — choisis où vont les données
@@ -20,151 +22,173 @@ const FORM_CONFIG = {
   mode: 'local',
   storageKey: 'bomber-game.contacts.v1',
   formspreeUrl: '', // ex. 'https://formspree.io/f/xxxxxxxx'
-  phpUrl: 'landing/contact.php' // relatif à la page d'accueil (index.html),
+  phpUrl: 'landing/contact.php', // relatif à la page d'accueil (index.html)
 };
 
-// ---- Palette -> variables CSS (même source de couleurs que le jeu) ----------
+
+// ---- Palette -> variables CSS (même source de couleurs que le jeu), puis affichage de la page
 for (const [name, value] of Object.entries(PALETTE)) {
   document.documentElement.style.setProperty(`--${name}`, value);
 }
+document.documentElement.classList.add('ready');
 
+const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(pointer: fine)').matches;
 
 // ===========================================================================
-// Apparition au scroll
+// Apparition au scroll : courte et nette (fade + léger glissement)
 // ===========================================================================
-const revealIO = ('IntersectionObserver' in window && !reduceMotion)
+const revealIO = 'IntersectionObserver' in window && !reduceMotion
   ? new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (e.isIntersecting) { e.target.classList.add('visible'); revealIO.unobserve(e.target); }
       }
-    }, { threshold: 0.12 })
+    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' })
   : null;
-
-/** Observe un élément .reveal (ou l'affiche tout de suite si l'observer est indisponible). */
-function revealObserve(el) {
-  el.dataset.observed = '1';
-  if (revealIO) revealIO.observe(el);
-  else el.classList.add('visible');
-}
-document.querySelectorAll('.reveal').forEach(revealObserve);
+const observeReveal = (el) => (revealIO ? revealIO.observe(el) : el.classList.add('visible'));
 
 // ===========================================================================
-// Icônes des cartes (sprites du jeu)
+// Points forts : visuels faits des sprites du jeu (images générées, animées en CSS)
 // ===========================================================================
-function spriteFor(spec) {
-  const [kind, arg] = spec.split(':');
-  if (kind === 'item') return sprites.item(arg);
-  if (kind === 'enemy') return sprites.enemy(arg, 0);
-  if (kind === 'exit') return sprites.exit(true, 0);
-  return sprites.heart(true);
-}
-document.querySelectorAll('canvas[data-sprite]').forEach((cv) => {
-  const g = cv.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(spriteFor(cv.dataset.sprite), 0, 0);
-});
-
-// ===========================================================================
-// Héros : groupe flottant du hero, cartes de la collection, coffres
-// ===========================================================================
-function heroCanvas(heroId, size, className = '') {
-  const cv = document.createElement('canvas');
-  cv.width = 64;
-  cv.height = 64;
-  cv.className = className;
-  cv.style.width = `${size}px`;
-  cv.style.height = `${size}px`;
-  const g = cv.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(sprites.player('down', 0, false, heroId), 0, 0, 64, 64);
-  return cv;
+function spriteImg(canvas, px) {
+  const img = new Image();
+  img.src = canvas.toDataURL('image/png');
+  img.alt = '';
+  img.width = px;
+  img.height = px;
+  img.className = 'sp';
+  return img;
 }
 
-// Groupe de héros qui flottent doucement sous le titre (animation idle en CSS)
-const party = document.getElementById('party');
-['pyro', 'mage', 'king', 'dragon', 'knight'].forEach((id, i) => {
-  const hero = HEROES.find((h) => h.id === id);
-  const wrap = document.createElement('div');
-  wrap.className = `party-hero rarity-${hero.rarity}`;
-  wrap.style.setProperty('--rc', rarityColor(hero.rarity));
-  wrap.style.setProperty('--i', i);
-  wrap.append(heroCanvas(id, id === 'king' || id === 'dragon' ? 112 : 84));
-  party.append(wrap);
-});
+const VISUALS = {
+  powerups: () => ['bomb', 'flame', 'speed', 'remote', 'pass', 'shield'].map((t) => spriteImg(sprites.item(t), 52)),
+  heroes: () => [['mage', 84], ['dragon', 112], ['knight', 84]].map(([id, px]) => spriteImg(sprites.player('down', 0, false, id), px)),
+  challenges: () => [
+    spriteImg(sprites.hazard(1), 60),
+    spriteImg(sprites.enemy('boss', 0), 124),
+    spriteImg(sprites.teleporter(1, 1), 60),
+  ],
+};
+document.querySelectorAll('[data-visual]').forEach((stage) => stage.append(...VISUALS[stage.dataset.visual]()));
 
-// Collection complète (les stats viennent de la même source que le jeu : heroes.js)
-const heroGrid = document.getElementById('hero-grid');
-[...HEROES].sort((a, b) => RARITY[a.rarity].order - RARITY[b.rarity].order).forEach((hero, i) => {
-  const s = hero.stats;
+// ===========================================================================
+// Carrousel de héros : défilement natif (scroll-snap) + boutons + glisser à la souris
+// ===========================================================================
+const track = $('hero-track');
+const byRarity = [...HEROES].sort((a, b) => RARITY[b.rarity].order - RARITY[a.rarity].order); // légendaires en premier
+for (const hero of byRarity) {
   const card = document.createElement('article');
-  card.className = `hero-card rarity-${hero.rarity} reveal`;
-  card.dataset.from = i % 2 ? 'right' : 'left'; // arrivée alternée au scroll
-  card.style.setProperty('--rc', rarityColor(hero.rarity));
-  card.style.setProperty('--i', i);
-  card.style.setProperty('--d', `${(i % 4) * 0.08}s`);
-  const art = heroCanvas(hero.id, 88, 'hero-art');
+  card.className = `hero-card rarity-${hero.rarity}`;
+  card.tabIndex = 0;
+  card.dataset.sfx = '';
+  const sprite = spriteImg(sprites.player('down', 0, false, hero.id), 112);
+  const pill = document.createElement('span');
+  pill.className = 'pill';
+  pill.textContent = RARITY[hero.rarity].label;
   const name = document.createElement('h3');
   name.textContent = hero.name;
-  const tag = document.createElement('span');
-  tag.className = 'rarity-tag';
-  tag.textContent = RARITY[hero.rarity].label;
-  const list = document.createElement('ul');
-  list.className = 'hero-stats';
-  list.innerHTML = `<li><span>Bombes</span><b>${s.bombs}</b></li><li><span>Portée</span><b>${s.range}</b></li>` +
-    `<li><span>Vitesse</span><b>x${s.speed.toFixed(2)}</b></li><li><span>PV</span><b>${s.hp}</b></li>`;
   const blurb = document.createElement('p');
-  blurb.className = 'blurb';
   blurb.textContent = hero.blurb;
-  card.append(art, name, tag, list, blurb);
-  heroGrid.append(card);
-});
+  card.append(sprite, pill, name, blurb);
+  track.append(card);
+}
 
-// Coffres et probabilités
-const chestGrid = document.getElementById('chest-grid');
-Object.entries(CHESTS).forEach(([type, chest], i) => {
-  const total = Object.values(chest.odds).reduce((a, b) => a + b, 0);
-  const card = document.createElement('article');
-  card.className = `chest-card reveal`;
-  card.style.setProperty('--d', `${i * 0.1}s`);
-  const art = document.createElement('canvas');
-  art.width = 32;
-  art.height = 32;
-  art.className = 'chest-art';
-  const g = art.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(sprites.chest(type, 'body'), 0, 8, 32, 32);
-  g.drawImage(sprites.chest(type, 'lid'), 0, 8, 32, 32);
-  const name = document.createElement('h3');
-  name.textContent = chest.label;
-  const price = document.createElement('p');
-  price.className = 'price';
-  price.innerHTML = `<canvas width="16" height="16"></canvas><b>${chest.price}</b> pièces`;
-  price.querySelector('canvas').getContext('2d').drawImage(sprites.coin(), 0, 0);
-  const odds = document.createElement('ul');
-  odds.className = 'odds';
-  odds.innerHTML = Object.entries(chest.odds)
-    .map(([r, w]) => `<li class="rarity-${r}${w ? '' : ' zero'}"><span>${RARITY[r].label}</span><b>${Math.round((w / total) * 100)} %</b></li>`)
-    .join('');
-  card.append(art, name, price, odds);
-  chestGrid.append(card);
-});
+const prev = $('hc-prev');
+const next = $('hc-next');
+const scrollStep = () => Math.round(track.clientWidth * 0.8);
+prev.addEventListener('click', () => track.scrollBy({ left: -scrollStep(), behavior: reduceMotion ? 'auto' : 'smooth' }));
+next.addEventListener('click', () => track.scrollBy({ left: scrollStep(), behavior: reduceMotion ? 'auto' : 'smooth' }));
+function updateArrows() {
+  prev.disabled = track.scrollLeft < 8;
+  next.disabled = track.scrollLeft > track.scrollWidth - track.clientWidth - 8;
+}
+let arrowFrame = 0;
+track.addEventListener('scroll', () => {
+  cancelAnimationFrame(arrowFrame);
+  arrowFrame = requestAnimationFrame(updateArrows);
+}, { passive: true });
+window.addEventListener('resize', updateArrows);
+updateArrows();
 
-// Les cartes ajoutées dynamiquement apparaissent aussi au scroll
-document.querySelectorAll('.reveal:not(.visible)').forEach((el) => {
-  if (!el.dataset.observed) revealObserve(el);
+// Glisser à la souris (au doigt, le défilement natif suffit)
+let drag = null;
+track.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  drag = { x: e.clientX, left: track.scrollLeft, moved: false };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) > 5) {
+    drag.moved = true;
+    track.classList.add('dragging');
+  }
+  if (drag.moved) track.scrollLeft = drag.left - dx;
+});
+window.addEventListener('pointerup', () => {
+  drag = null;
+  track.classList.remove('dragging');
 });
 
 // ===========================================================================
-// Fond animé du hero + son + explosion au clic sur JOUER (voir fx.js et sound.js)
+// Hero : lueur, démo automatique du jeu, inclinaison de la borne
 // ===========================================================================
-const $ = (id) => document.getElementById(id);
 const hero = document.querySelector('.hero');
-
-startHeroFx({ hero, bg: $('hero-bg'), far: $('hero-far'), near: $('hero-near'), inner: document.querySelector('.hero-inner') });
+startAmbient({ hero, canvas: $('ambient') });
+startDemo({ canvas: $('demo-canvas'), frame: $('cabinet') });
 initSound($('sound-toggle'));
 
-// Clic sur un bouton JOUER : petite explosion, puis le jeu se lance (game.html)
+// La borne s'incline très légèrement vers la souris (souris uniquement, jamais au toucher)
+if (finePointer && !reduceMotion) {
+  const cabinet = $('cabinet');
+  const bezel = cabinet.querySelector('.bezel');
+  cabinet.addEventListener('pointermove', (e) => {
+    const r = cabinet.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    bezel.style.setProperty('--ry', `${(px * 5).toFixed(2)}deg`);
+    bezel.style.setProperty('--rx', `${(-py * 4).toFixed(2)}deg`);
+  });
+  cabinet.addEventListener('pointerleave', () => {
+    bezel.style.setProperty('--ry', '0deg');
+    bezel.style.setProperty('--rx', '0deg');
+  });
+}
+
+// ---- Parallaxe de l'illustration du hero : décalage lent au défilement (désactivé si mouvement réduit)
+const heroArt = document.querySelector('.hero-art');
+if (heroArt && !reduceMotion) {
+  let pending = false;
+  window.addEventListener('scroll', () => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      const y = window.scrollY;
+      if (y < window.innerHeight * 1.3) heroArt.style.setProperty('--py', `${(y * 0.22).toFixed(1)}px`);
+    });
+  }, { passive: true });
+}
+
+// ---- Images de fond lourdes : chargées seulement à l'approche de l'écran (ou après le chargement de la page)
+document.querySelectorAll('[data-lazy-bg]').forEach((el) => {
+  if (!('IntersectionObserver' in window)) return el.classList.add('bg-ready');
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      el.classList.add('bg-ready');
+      io.disconnect();
+    }
+  }, { rootMargin: '600px 0px' });
+  io.observe(el);
+});
+// Fond de page : après le chargement, pour ne jamais retarder le premier affichage
+window.addEventListener('load', () => document.documentElement.classList.add('bg-ready'), { once: true });
+if (document.readyState === 'complete') document.documentElement.classList.add('bg-ready');
+
+// ===========================================================================
+// Clic sur JOUER : petite explosion, puis le jeu se lance (game.html)
+// ===========================================================================
 let navigating = false;
 document.querySelectorAll('[data-play]').forEach((link) => {
   link.addEventListener('click', (e) => {
@@ -192,131 +216,8 @@ window.addEventListener('pageshow', () => {
   $('fx-burst').hidden = true;
 });
 
-// ===========================================================================
-// Aperçus (canvas) construits avec les vrais sprites du jeu
-// ===========================================================================
-function ctxOf(id) {
-  const cv = document.getElementById(id);
-  const g = cv.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  return [cv, g];
-}
-const T = 24; // taille d'une case dans les aperçus (sprites 16px agrandis x1.5)
-
-function drawGround(g, cols, rows, softAt) {
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      g.drawImage(sprites.floor((r + c) & 1), c * T, r * T, T, T);
-      const hard = r === 0 || c === 0 || r === rows - 1 || c === cols - 1 || (r % 2 === 0 && c % 2 === 0);
-      if (hard) g.drawImage(sprites.hard(), c * T, r * T, T, T);
-      else if (softAt(r, c)) g.drawImage(sprites.soft(), c * T, r * T, T, T);
-    }
-  }
-}
-
-// Aperçu 1 : bombe -> explosion en boucle
-const [sceneCv, sceneG] = ctxOf('preview-scene');
-const SC = sceneCv.width / T; // 15 colonnes
-const SR = sceneCv.height / T; // 10 lignes
-const BOMB = { r: 5, c: 7 };
-function drawScene(time) {
-  const cycle = time % 4;
-  const exploded = cycle >= 2.2;
-  const age = cycle - 2.2;
-  // Blocs détruits par la croix une fois l'explosion lancée
-  const hit = (r, c) => exploded && age > 0.1 && (r === BOMB.r || c === BOMB.c) && Math.abs(r - BOMB.r) + Math.abs(c - BOMB.c) <= 3;
-  drawGround(sceneG, SC, SR, (r, c) => (r + c * 3) % 4 === 0 && !(r === BOMB.r && c === BOMB.c) && !hit(r, c));
-
-  if (!exploded) {
-    const pulse = 1 + Math.sin(cycle * (6 + cycle * 3)) * 0.07;
-    const s = T * 0.9 * pulse;
-    const flash = cycle > 1.6 && Math.floor(cycle * 10) % 2 === 0;
-    sceneG.drawImage(sprites.bomb(flash), BOMB.c * T + (T - s) / 2, BOMB.r * T + (T - s) / 2, s, s);
-  } else if (age < 0.6) {
-    const frame = Math.min(3, Math.floor((age / 0.6) * 4));
-    const cells = [['center', null, 0, 0]];
-    for (let i = 1; i <= 3; i++) {
-      const kind = i === 3 ? 'end' : 'arm';
-      cells.push([kind, 'right', 0, i], [kind, 'left', 0, -i], [kind, 'down', i, 0], [kind, 'up', -i, 0]);
-    }
-    for (const [kind, dir, dr, dc] of cells) {
-      sceneG.save();
-      sceneG.translate((BOMB.c + dc + 0.5) * T, (BOMB.r + dr + 0.5) * T);
-      if (dir === 'up' || dir === 'down') {
-        sceneG.rotate(kind === 'end' ? (dir === 'up' ? -Math.PI / 2 : Math.PI / 2) : Math.PI / 2);
-      } else if (dir === 'left') sceneG.rotate(Math.PI);
-      sceneG.drawImage(sprites.flame(kind, frame), -T / 2, -T / 2, T, T);
-      sceneG.restore();
-    }
-  }
-  // Le joueur fait des allers-retours sur la rangée du haut, un ballon en bas
-  const span = (SC - 4) * T;
-  const p = (time * 50) % (span * 2);
-  const right = p < span;
-  const x = T * 1.5 + (right ? p : span * 2 - p);
-  sceneG.drawImage(sprites.player(right ? 'right' : 'left', Math.floor(time * 9) % 4), x - T / 2, T - 6, T, T);
-  const q = (time * 30) % (span * 2);
-  const bx = T * 1.5 + (q < span ? q : span * 2 - q);
-  sceneG.drawImage(sprites.enemy('balloon', Math.floor(time * 4) % 2), bx - T / 2, (SR - 2) * T - 4, T, T);
-}
-
-// Aperçu 2 : power-ups qui flottent
-const [itemsCv, itemsG] = ctxOf('preview-items');
-const ITEM_TYPES = ['bomb', 'flame', 'speed', 'remote', 'pass', 'shield'];
-function drawItems(time) {
-  itemsG.fillStyle = PALETTE.bg;
-  itemsG.fillRect(0, 0, itemsCv.width, itemsCv.height);
-  ITEM_TYPES.forEach((type, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = 40 + col * 110;
-    const y = 40 + row * 100 + Math.sin(time * 3 + i) * 4;
-    itemsG.drawImage(sprites.item(type), x, y, 64, 64);
-  });
-}
-
-// Aperçu 3 : ennemis
-const [enemiesCv, enemiesG] = ctxOf('preview-enemies');
-const ENEMIES = [
-  ['balloon', 'BALLON', PALETTE.balloon],
-  ['chaser', 'CHASSEUR', PALETTE.chaser],
-  ['ghost', 'FANTÔME', PALETTE.ghost],
-];
-function drawEnemies(time) {
-  enemiesG.fillStyle = PALETTE.bg;
-  enemiesG.fillRect(0, 0, enemiesCv.width, enemiesCv.height);
-  enemiesG.font = 'bold 14px "Courier New", monospace';
-  enemiesG.textAlign = 'center';
-  ENEMIES.forEach(([type, label, color], i) => {
-    const cx = 60 + i * 120;
-    const bob = type === 'ghost' ? Math.sin(time * 3) * 6 : 0;
-    const frame = Math.floor(time * (type === 'chaser' ? 8 : 4)) % 2;
-    enemiesG.drawImage(sprites.enemy(type, frame), cx - 40, 70 + bob, 80, 80);
-    enemiesG.fillStyle = color;
-    enemiesG.fillText(label, cx, 185);
-  });
-}
-
-// Les aperçus ne s'animent que lorsqu'ils sont visibles à l'écran
-const previews = [[sceneCv, drawScene], [itemsCv, drawItems], [enemiesCv, drawEnemies]];
-const onScreen = new Set();
-const previewObserver = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    if (e.isIntersecting) onScreen.add(e.target);
-    else onScreen.delete(e.target);
-  }
-});
-previews.forEach(([cv, draw]) => {
-  previewObserver.observe(cv);
-  draw(0);
-});
-function previewFrame(now) {
-  if (!reduceMotion && !document.hidden) {
-    for (const [cv, draw] of previews) if (onScreen.has(cv)) draw(now / 1000);
-  }
-  requestAnimationFrame(previewFrame);
-}
-requestAnimationFrame(previewFrame);
+// Les éléments « reveal » sont observés en dernier (le contenu dynamique existe déjà)
+document.querySelectorAll('.reveal').forEach(observeReveal);
 
 // ===========================================================================
 // Formulaire

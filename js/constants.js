@@ -176,6 +176,9 @@ export const PALETTE = {
   exitClosed: '#59607f',
   heart: '#ff4d6d',
 
+  // Accent néon : action principale de la landing page (utilisé avec parcimonie)
+  neon: '#3dffa2',
+
   // Or / fantasy (accents "épiques")
   gold: '#ffd23f',
   goldHi: '#fff0a0',

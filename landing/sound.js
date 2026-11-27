@@ -10,7 +10,7 @@ import { audio } from '../js/audio.js';
 
 const KEY = 'bomber-landing.sound';
 const VOLUME = 45; // volume global discret
-const HOVER_TARGETS = '.btn, .card, .hero-card, .chest-card, .sound-toggle, .scroll-cue';
+const HOVER_TARGETS = '[data-sfx]'; // les éléments interactifs portent l'attribut data-sfx
 
 let enabled = true;
 let unlocked = false;
@@ -100,6 +100,6 @@ export function initSound(toggleButton) {
   // Clic
   document.addEventListener('click', (e) => {
     const el = e.target instanceof Element ? e.target : null;
-    if (el && el.closest('.btn, .scroll-cue') && !el.closest('[data-play]')) playSfx('click');
+    if (el && el.closest('[data-sfx]') && !el.closest('[data-play]')) playSfx('click');
   });
 }

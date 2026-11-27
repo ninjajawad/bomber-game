@@ -25,12 +25,22 @@ La landing est la **page d'accueil** (`index.html` à la racine). Le bouton **JO
 La landing présente les héros (animés, brillance selon la rareté), les coffres avec leurs probabilités, un aperçu et le formulaire.
 Fichiers : `index.html` (racine), `landing/landing.css`, `landing/landing.js` (réutilise la palette et les sprites du jeu).
 
-### Effets de la landing (animations et son)
-- **Fond du hero** : dégradé sombre avec « aurores » qui dérivent, braises / étincelles / poussière lumineuse, et décor du jeu (murs, bombes, croix d'explosion, pièces) qui flotte en transparence. **Parallaxe** à la souris et au défilement. Code : `landing/fx.js`.
-- **Titre** lettre par lettre avec lueur qui pulse, **JOUER** qui pulse doucement (glow + zoom au survol), cartes de héros qui arrivent du côté au scroll, flottent et brillent selon la rareté.
-- **Clic sur JOUER** : petite explosion plein écran, secousse, puis le jeu s'ouvre (`game.html`).
-- **Son** (`landing/sound.js`, généré par code, aucun fichier) : musique d'ambiance douce + petits sons au survol / clic. Rien ne démarre avant la première interaction ; le bouton 🔊/🔇 en haut à droite coupe ou réactive le son et mémorise ton choix.
-- **Légèreté** : dessin en basse résolution, une seule boucle `requestAnimationFrame` arrêtée quand le hero n'est plus visible, passage automatique en **mode léger** sur un appareil lent (moins de particules, décor à 30 images/s). Avec « réduire les animations » activé dans le système : décor fixe, pas d'explosion, pas de mouvement.
+### Landing « gaming premium »
+- **Hero** : accroche courte (« Pose des bombes. Domine l'arène. »), un seul gros bouton **JOUER** (accent néon), et à droite une **borne** qui montre le **vrai jeu** joué par des **bots** en boucle (`landing/demo.js`) : ils fuient les explosions, posent des bombes là où c'est utile, ramassent les power-ups, enchaînent les niveaux (un décor différent à chaque fois) puis recommencent. Sans son. Le halo de la borne prend la couleur du décor en cours.
+- **Pourquoi jouer** : 3 points forts visuels (power-ups, héros, défis) — plus de tableaux de stats. **Héros** : carrousel (flèches, glisser, ou défilement au doigt) avec rareté lisible et phrase d'accroche au survol. **Appel final**, puis **formulaire compact** et pied de page.
+- **Typographie** (polices libres Google Fonts, SIL OFL) : *Bebas Neue* pour les titres, *Inter* pour le texte, *Press Start 2P* seulement pour le logo et les badges. Sans connexion, polices de secours.
+- **Animations** : apparitions courtes au scroll, survols soignés (boutons, cartes), inclinaison légère de la borne à la souris, explosion plein écran au clic sur **JOUER** (puis ouverture de `game.html`).
+- **Son** (`landing/sound.js`, généré par code) : musique d'ambiance douce + petits sons ; ne démarre qu'après la première interaction ; bouton 🔊/🔇 mémorisé.
+- **Légèreté** : démo à 30 images/s et moins de particules sur appareil lent ou mobile (détection automatique), animations arrêtées hors écran. Avec « réduire les animations » : démo en image fixe, pas d'explosion ni de mouvement.
+- Fichiers : `index.html`, `landing/landing.css`, `landing/landing.js`, `landing/demo.js`, `landing/fx.js`, `landing/sound.js`.
+
+### Images de fond de la landing
+Quatre illustrations (dans `assets/`, versions optimisées : ~580 Ko au total au lieu de ~9 Mo) :
+- `hero-bg.jpg` : fond du **hero**, calé à droite, avec parallaxe lent au scroll et un voile sombre à gauche pour la lisibilité du texte ;
+- `page-bg.jpg` : **fond de page** fixe, très discret (opacité ~16 %, voile sombre) ;
+- `gameplay.jpg` : illustration encadrée dans « Pourquoi jouer » (`<img loading="lazy">`) ;
+- `cta-bg.jpg` : fond de l'**appel final**, avec voile sombre centré sur le texte.
+Versions légères `hero-bg-sm.jpg` et `cta-bg-sm.jpg` sur mobile. Le fond de page et l'appel final ne se chargent qu'après le chargement de la page / à l'approche de la section. Si une image ne charge pas, un dégradé sombre prend le relais. Les originaux (`*.jpg.jpg`) restent dans `assets/` mais sont ignorés par git (`.gitignore`).
 
 ### Où vont les données du formulaire
 Le mode se règle dans `FORM_CONFIG.mode` en haut de `landing/landing.js` :
