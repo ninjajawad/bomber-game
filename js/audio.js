@@ -13,6 +13,17 @@ const BASS = [45, null, 45, null, 48, null, 48, null, 43, null, 43, null, 40, nu
 const LEAD = [69, null, 72, null, 76, null, 72, 69, 67, null, 71, null, 74, null, 71, null];
 const STEP_MS = 170;
 
+// Styles de musique : « game » (rythmée, en jeu) et « ambient » (lente et douce, landing page)
+const STYLES = {
+  game: { step: STEP_MS, bass: BASS, lead: LEAD, bassWave: 'triangle', leadWave: 'square', bassGain: 0.5, leadGain: 0.12, bassHold: 1.8, leadHold: 1.4 },
+  ambient: {
+    step: 430,
+    bass: [45, null, null, null, 41, null, null, null, 43, null, null, null, 40, null, null, null],
+    lead: [69, null, 72, null, 76, null, 72, null, 67, null, 71, null, 74, null, 71, null],
+    bassWave: 'triangle', leadWave: 'sine', bassGain: 0.45, leadGain: 0.16, bassHold: 7, leadHold: 2.6,
+  },
+};
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -25,13 +36,25 @@ class AudioEngine {
     this.musicWanted = false;
     this.timer = null;
     this.step = 0;
+    this.style = 'game';
+  }
+
+  /** Choisit la musique : 'game' (défaut) ou 'ambient'. */
+  setMusicStyle(name) {
+    if (!STYLES[name] || name === this.style) return;
+    this.style = name;
+    this.step = 0;
+    if (this.timer) {
+      this.#stopLoop();
+      this.#startLoop();
+    }
   }
 
   /** À appeler depuis un geste utilisateur (clic, touche). */
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      if (!AC) return Promise.resolve();
       this.ctx = new AC();
       this.master = this.ctx.createGain();
       this.musicBus = this.ctx.createGain();
@@ -43,8 +66,9 @@ class AudioEngine {
       this.master.connect(this.ctx.destination);
       this.#applyVolume();
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
     if (this.musicWanted) this.#startLoop();
+    // Promesse résolue quand le son est réellement autorisé (utile pour jouer un effet dès le premier clic)
+    return this.ctx.state === 'running' ? Promise.resolve() : this.ctx.resume().catch(() => {});
   }
 
   /** Applique les préférences du profil. */
@@ -83,6 +107,7 @@ class AudioEngine {
         [392, 330, 262, 196].forEach((f, i) => this.#tone(f, f, 0.3, 'triangle', 0.3, i * 0.22));
         break;
       case 'click': this.#tone(660, 660, 0.05, 'square', 0.15); break;
+      case 'hover': this.#tone(980, 1240, 0.04, 'square', 0.05); break;
     }
   }
 
@@ -134,7 +159,7 @@ class AudioEngine {
 
   #startLoop() {
     if (this.timer || !this.ctx) return;
-    this.timer = setInterval(() => this.#musicStep(), STEP_MS);
+    this.timer = setInterval(() => this.#musicStep(), STYLES[this.style].step);
   }
 
   #stopLoop() {
@@ -144,10 +169,11 @@ class AudioEngine {
 
   #musicStep() {
     if (document.hidden || this.ctx.state !== 'running') return;
-    const i = this.step++ % BASS.length;
-    const dur = STEP_MS / 1000;
-    if (BASS[i]) this.#tone(midiToHz(BASS[i]), midiToHz(BASS[i]), dur * 1.8, 'triangle', 0.5, 0, this.musicBus);
-    if (LEAD[i]) this.#tone(midiToHz(LEAD[i]), midiToHz(LEAD[i]), dur * 1.4, 'square', 0.12, 0, this.musicBus);
+    const st = STYLES[this.style];
+    const i = this.step++ % st.bass.length;
+    const dur = st.step / 1000;
+    if (st.bass[i]) this.#tone(midiToHz(st.bass[i]), midiToHz(st.bass[i]), dur * st.bassHold, st.bassWave, st.bassGain, 0, this.musicBus);
+    if (st.lead[i]) this.#tone(midiToHz(st.lead[i]), midiToHz(st.lead[i]), dur * st.leadHold, st.leadWave, st.leadGain, 0, this.musicBus);
   }
 }
 

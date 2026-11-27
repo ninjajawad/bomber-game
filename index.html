@@ -8,18 +8,26 @@
   <link rel="stylesheet" href="landing/landing.css">
 </head>
 <body>
+  <!-- Son : discret, mémorisé ; ne démarre qu'après la première interaction -->
+  <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Son activé — cliquer pour couper">🔊</button>
+  <!-- Explosion plein écran au clic sur JOUER -->
+  <canvas id="fx-burst" aria-hidden="true" hidden></canvas>
+
   <!-- 1. HERO -->
   <header class="hero" id="top">
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <canvas id="hero-far" class="hero-layer" aria-hidden="true"></canvas>
     <canvas id="hero-bg" aria-hidden="true"></canvas>
+    <canvas id="hero-near" class="hero-layer" aria-hidden="true"></canvas>
     <div class="hero-inner">
       <p class="eyebrow reveal-in" style="--d:0s">JEU GRATUIT · DANS TON NAVIGATEUR</p>
-      <h1 class="logo reveal-in" style="--d:.1s" aria-label="Bomber Game">
+      <h1 class="logo" aria-label="Bomber Game">
         <span>B</span><span>O</span><span>M</span><span>B</span><span>E</span><span>R</span>
         <small>GAME</small>
       </h1>
       <p class="tagline reveal-in" style="--d:.25s">Pose des bombes. Collectionne des héros légendaires.<br>Ouvre des coffres et deviens le maître du feu.</p>
       <div class="cta-row reveal-in" style="--d:.4s">
-        <a class="btn primary big" href="game.html" id="play-btn">JOUER</a>
+        <a class="btn primary big" href="game.html" id="play-btn" data-play>JOUER</a>
         <a class="btn" href="#contact">REJOINS LA LISTE</a>
       </div>
       <p class="hint reveal-in" style="--d:.55s">Clavier : flèches / ZQSD · Espace = bombe · E = détonateur</p>
@@ -91,7 +99,7 @@
           <figcaption>Les ennemis à éliminer</figcaption>
         </figure>
       </div>
-      <div class="center reveal"><a class="btn primary" href="game.html">ESSAYER MAINTENANT</a></div>
+      <div class="center reveal"><a class="btn primary" href="game.html" data-play>ESSAYER MAINTENANT</a></div>
     </section>
 
     <!-- 4. FORMULAIRE -->
@@ -124,7 +132,7 @@
   <!-- 5. FOOTER -->
   <footer class="footer">
     <p>BOMBER GAME · fait en HTML5, CSS3 &amp; JavaScript vanilla · aucun asset externe</p>
-    <p><a href="game.html">Jouer</a> · <a href="#top">Haut de page</a></p>
+    <p><a href="game.html" data-play>Jouer</a> · <a href="#top">Haut de page</a></p>
   </footer>
 
   <script type="module" src="landing/landing.js"></script>

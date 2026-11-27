@@ -25,6 +25,13 @@ La landing est la **page d'accueil** (`index.html` à la racine). Le bouton **JO
 La landing présente les héros (animés, brillance selon la rareté), les coffres avec leurs probabilités, un aperçu et le formulaire.
 Fichiers : `index.html` (racine), `landing/landing.css`, `landing/landing.js` (réutilise la palette et les sprites du jeu).
 
+### Effets de la landing (animations et son)
+- **Fond du hero** : dégradé sombre avec « aurores » qui dérivent, braises / étincelles / poussière lumineuse, et décor du jeu (murs, bombes, croix d'explosion, pièces) qui flotte en transparence. **Parallaxe** à la souris et au défilement. Code : `landing/fx.js`.
+- **Titre** lettre par lettre avec lueur qui pulse, **JOUER** qui pulse doucement (glow + zoom au survol), cartes de héros qui arrivent du côté au scroll, flottent et brillent selon la rareté.
+- **Clic sur JOUER** : petite explosion plein écran, secousse, puis le jeu s'ouvre (`game.html`).
+- **Son** (`landing/sound.js`, généré par code, aucun fichier) : musique d'ambiance douce + petits sons au survol / clic. Rien ne démarre avant la première interaction ; le bouton 🔊/🔇 en haut à droite coupe ou réactive le son et mémorise ton choix.
+- **Légèreté** : dessin en basse résolution, une seule boucle `requestAnimationFrame` arrêtée quand le hero n'est plus visible, passage automatique en **mode léger** sur un appareil lent (moins de particules, décor à 30 images/s). Avec « réduire les animations » activé dans le système : décor fixe, pas d'explosion, pas de mouvement.
+
 ### Où vont les données du formulaire
 Le mode se règle dans `FORM_CONFIG.mode` en haut de `landing/landing.js` :
 

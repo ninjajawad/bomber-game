@@ -5,6 +5,8 @@
 import { PALETTE } from '../js/constants.js';
 import { sprites } from '../assets/sprites.js';
 import { HEROES, RARITY, rarityColor, CHESTS } from '../js/heroes.js';
+import { startHeroFx, burstAt } from './fx.js';
+import { initSound, playSfx } from './sound.js';
 
 // ===========================================================================
 // CONFIGURATION DU FORMULAIRE — choisis où vont les données
@@ -97,6 +99,7 @@ const heroGrid = document.getElementById('hero-grid');
   const s = hero.stats;
   const card = document.createElement('article');
   card.className = `hero-card rarity-${hero.rarity} reveal`;
+  card.dataset.from = i % 2 ? 'right' : 'left'; // arrivée alternée au scroll
   card.style.setProperty('--rc', rarityColor(hero.rarity));
   card.style.setProperty('--i', i);
   card.style.setProperty('--d', `${(i % 4) * 0.08}s`);
@@ -153,91 +156,41 @@ document.querySelectorAll('.reveal:not(.visible)').forEach((el) => {
 });
 
 // ===========================================================================
-// Fond du hero : particules pixel + petites explosions discrètes
+// Fond animé du hero + son + explosion au clic sur JOUER (voir fx.js et sound.js)
 // ===========================================================================
-const bg = document.getElementById('hero-bg');
-const bgCtx = bg.getContext('2d');
-const SCALE = 4; // 1 "pixel" du fond = 4 pixels écran
-let bgW = 0;
-let bgH = 0;
-const embers = [];
-const blasts = [];
-const EMBER_COLORS = [PALETTE.flameOut, PALETTE.flameMid, PALETTE.helmHi, PALETTE.puPass, PALETTE.pom];
+const $ = (id) => document.getElementById(id);
+const hero = document.querySelector('.hero');
 
-function spawnEmber() {
-  embers.push({
-    x: Math.random() * bgW,
-    y: Math.random() * bgH,
-    vy: -(2 + Math.random() * 6),
-    vx: (Math.random() - 0.5) * 2,
-    s: Math.random() < 0.2 ? 2 : 1,
-    c: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)],
-    a: 0.25 + Math.random() * 0.4,
+startHeroFx({ hero, bg: $('hero-bg'), far: $('hero-far'), near: $('hero-near'), inner: document.querySelector('.hero-inner') });
+initSound($('sound-toggle'));
+
+// Clic sur un bouton JOUER : petite explosion, puis le jeu se lance (game.html)
+let navigating = false;
+document.querySelectorAll('[data-play]').forEach((link) => {
+  link.addEventListener('click', (e) => {
+    // Ouverture dans un nouvel onglet / clic molette : comportement normal du lien
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (navigating) return;
+    navigating = true;
+    const go = () => { window.location.href = link.href; };
+    playSfx('explode');
+    if (reduceMotion) {
+      setTimeout(go, 250);
+      return;
+    }
+    const r = link.getBoundingClientRect();
+    hero.classList.add('shake');
+    burstAt($('fx-burst'), r.left + r.width / 2, r.top + r.height / 2);
+    setTimeout(go, 800); // l'explosion continue pendant la navigation
   });
-}
-function bgInit() {
-  bgW = Math.ceil(bg.clientWidth / SCALE);
-  bgH = Math.ceil(bg.clientHeight / SCALE);
-  bg.width = bgW;
-  bg.height = bgH;
-  bgCtx.imageSmoothingEnabled = false;
-  embers.length = 0;
-  const n = Math.min(90, Math.floor((bgW * bgH) / 500));
-  for (let i = 0; i < n; i++) spawnEmber();
-}
-let lastBg = performance.now();
-let nextBlast = 1.5;
-let bgRunning = false;
-function bgFrame(now) {
-  if (document.hidden) { bgRunning = false; return; }
-  const dt = Math.min(0.05, (now - lastBg) / 1000);
-  lastBg = now;
-  bgCtx.clearRect(0, 0, bgW, bgH);
-
-  for (const e of embers) {
-    e.y += e.vy * dt;
-    e.x += e.vx * dt;
-    if (e.y < -2) { e.y = bgH + 2; e.x = Math.random() * bgW; }
-    bgCtx.globalAlpha = e.a;
-    bgCtx.fillStyle = e.c;
-    bgCtx.fillRect(Math.round(e.x), Math.round(e.y), e.s, e.s);
-  }
-
-  // Explosions en croix, discrètes, qui apparaissent puis s'effacent
-  nextBlast -= dt;
-  if (nextBlast <= 0) {
-    blasts.push({
-      x: Math.floor((Math.random() * bgW) / 4) * 4,
-      y: Math.floor((Math.random() * bgH) / 4) * 4,
-      age: 0,
-      arm: 3 + Math.floor(Math.random() * 4),
-    });
-    nextBlast = 1.8 + Math.random() * 2.2;
-  }
-  for (const b of blasts) {
-    b.age += dt;
-    const t = b.age / 1.2;
-    const grow = Math.min(1, t * 3);
-    bgCtx.globalAlpha = Math.max(0, 0.35 * (1 - t));
-    bgCtx.fillStyle = t < 0.4 ? PALETTE.flameMid : PALETTE.flameOut;
-    const len = Math.round(b.arm * 4 * grow);
-    bgCtx.fillRect(b.x - len, b.y, len * 2 + 4, 4);
-    bgCtx.fillRect(b.x, b.y - len, 4, len * 2 + 4);
-  }
-  for (let i = blasts.length - 1; i >= 0; i--) if (blasts[i].age > 1.2) blasts.splice(i, 1);
-  bgCtx.globalAlpha = 1;
-  requestAnimationFrame(bgFrame);
-}
-function startBg() {
-  if (bgRunning || reduceMotion) return;
-  bgRunning = true;
-  lastBg = performance.now();
-  requestAnimationFrame(bgFrame);
-}
-bgInit();
-window.addEventListener('resize', bgInit);
-document.addEventListener('visibilitychange', startBg);
-startBg();
+});
+// Retour arrière depuis le jeu (cache du navigateur) : on remet la page en état
+window.addEventListener('pageshow', () => {
+  navigating = false;
+  hero.classList.remove('shake');
+  $('fx-burst').hidden = true;
+});
 
 // ===========================================================================
 // Aperçus (canvas) construits avec les vrais sprites du jeu

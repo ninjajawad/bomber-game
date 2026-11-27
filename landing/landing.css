@@ -248,3 +248,94 @@ body { overflow-x: hidden; }
 @keyframes float { 50% { transform: translateY(-7px); } }
 @keyframes wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @keyframes sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+
+/* =====================================================================
+   Landing vivante : fond animé, titre, bouton JOUER, cartes, son
+   Tout est animé par transform / opacity (GPU) pour rester fluide.
+   ===================================================================== */
+
+/* ---------- Fond du hero : dégradé fixe + « aurores » qui dérivent lentement ---------- */
+.hero { animation: none; background: linear-gradient(170deg, var(--bg), var(--bgLight) 55%, var(--bg)); }
+.aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.aurora i {
+  position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; will-change: transform;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 0%, transparent 62%);
+  animation: aurora 28s ease-in-out infinite alternate;
+}
+.aurora i:nth-child(1) { --c: var(--gold); left: -22vmax; top: -28vmax; }
+.aurora i:nth-child(2) { --c: var(--rarityEpic); right: -26vmax; bottom: -34vmax; animation-duration: 36s; animation-delay: -9s; }
+.aurora i:nth-child(3) { --c: var(--flameOut); left: 28%; bottom: -50vmax; opacity: 0.7; animation-duration: 32s; animation-delay: -15s; }
+@keyframes aurora { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vmax, 6vmax, 0) scale(1.18); } }
+
+/* Calques de décor (parallaxe) : un peu plus grands que l'écran pour ne jamais montrer de bord */
+.hero-layer { position: absolute; left: -3%; top: -3%; width: 106%; height: 106%; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+#hero-bg { will-change: transform; }
+.hero-inner { will-change: transform, opacity; }
+
+/* ---------- Titre : entrée lettre par lettre, puis lueur qui pulse ---------- */
+.logo { position: relative; isolation: isolate; }
+.logo::before {
+  content: ""; position: absolute; inset: -35% -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--gold) 38%, transparent), transparent 66%);
+  animation: glow-pulse 3.6s ease-in-out 1.2s infinite both;
+}
+@keyframes glow-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
+.logo span {
+  animation: letter-in 0.85s cubic-bezier(0.2, 0.9, 0.25, 1.25) both, hop 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--k, 0) * 0.09s + 0.1s), calc(1.3s + var(--k, 0) * 0.12s);
+}
+.logo span:nth-child(1) { --k: 0; } .logo span:nth-child(2) { --k: 1; } .logo span:nth-child(3) { --k: 2; }
+.logo span:nth-child(4) { --k: 3; } .logo span:nth-child(5) { --k: 4; } .logo span:nth-child(6) { --k: 5; }
+.logo small { animation: fade-slide 0.8s ease-out 0.85s both; }
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(-1.4em) scale(0.5) rotate(-10deg); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes fade-slide { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Bouton JOUER : pulsation douce, glow et zoom au survol ---------- */
+.btn.big { animation: glow-gold 3s ease-in-out infinite, pulse-scale 2.4s ease-in-out infinite; transition: transform 0.2s, background 0.15s, filter 0.2s; }
+@keyframes pulse-scale { 0%, 100% { scale: 1; } 50% { scale: 1.045; } }
+.btn.big:hover, .btn.big:focus-visible {
+  transform: translateY(-4px) scale(1.06); filter: brightness(1.08) drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 80%, transparent));
+}
+.btn.big:active { transform: translateY(1px) scale(0.98); }
+
+/* ---------- Cartes de héros : arrivée latérale au scroll, hover vivant ---------- */
+.reveal[data-from="left"] { translate: -46px 24px; }
+.reveal[data-from="right"] { translate: 46px 24px; }
+.reveal[data-from].visible { translate: 0 0; }
+.hero-card:hover { transform: translateY(-9px) scale(1.035) rotate(-0.6deg); }
+.hero-card:hover .hero-art { animation-duration: 1.1s; }
+.hero-card.rarity-legendary:hover { box-shadow: 0 0 38px color-mix(in srgb, var(--rc) 85%, transparent); }
+
+/* ---------- Explosion au clic + secousse ---------- */
+#fx-burst { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 90; pointer-events: none; image-rendering: pixelated; }
+.hero.shake .hero-inner { animation: shake-hero 0.5s steps(8) both; }
+@keyframes shake-hero {
+  0%, 100% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(-7px, 4px, 0); } 30% { transform: translate3d(6px, -5px, 0); }
+  50% { transform: translate3d(-5px, -3px, 0); } 70% { transform: translate3d(4px, 4px, 0); } 85% { transform: translate3d(-2px, 1px, 0); }
+}
+
+/* ---------- Bouton son (discret) ---------- */
+.sound-toggle {
+  position: fixed; top: 14px; right: 14px; z-index: 80; width: 42px; height: 42px; display: grid; place-items: center;
+  font-size: 1.15rem; line-height: 1; cursor: pointer; color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 80%, transparent); border: 3px solid var(--panelEdge); box-shadow: 0 3px 0 var(--outline);
+  opacity: 0.75; transition: opacity 0.2s, transform 0.15s, border-color 0.2s;
+}
+.sound-toggle:hover, .sound-toggle:focus-visible { opacity: 1; transform: scale(1.1); border-color: var(--gold); outline: none; }
+.sound-toggle[aria-pressed="false"] { opacity: 0.55; filter: grayscale(1); }
+
+@media (max-width: 700px) {
+  .sound-toggle { top: 8px; right: 8px; width: 38px; height: 38px; }
+  .aurora i:nth-child(3) { display: none; } /* un calque de moins sur mobile */
+  .reveal[data-from="left"], .reveal[data-from="right"] { translate: 0 28px; }
+  .hero-card:hover { transform: translateY(-4px); }
+}
+
+/* Mouvement réduit : décor et boutons fixes (la règle globale désactive déjà les animations) */
+@media (prefers-reduced-motion: reduce) {
+  .hero-inner, .hero-layer, #hero-bg { will-change: auto; transform: none !important; }
+  .reveal[data-from] { translate: 0 0; }
+}
