@@ -1,0 +1,250 @@
+/*
+ * landing.css — Landing page. Couleurs : variables --nom injectées depuis
+ * la PALETTE du jeu (js/constants.js) par landing.js. Aucune couleur en dur.
+ */
+*, *::before, *::after { box-sizing: border-box; }
+:root { --font: "Courier New", Courier, monospace; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-weight: bold; line-height: 1.5;
+}
+a { color: var(--info); }
+[hidden] { display: none !important; }
+
+/* ---------- Boutons ---------- */
+.btn {
+  display: inline-block; font: inherit; font-size: 1.05rem; letter-spacing: .08em; text-decoration: none; text-align: center;
+  color: var(--ink); background: var(--panel); border: 4px solid var(--panelEdge);
+  padding: .8rem 1.6rem; cursor: pointer; box-shadow: 0 6px 0 var(--outline);
+  transition: transform .15s, background .15s, box-shadow .15s;
+}
+.btn:hover, .btn:focus-visible { background: var(--panelEdge); transform: translateY(-3px); box-shadow: 0 9px 0 var(--outline); outline: none; }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--outline); }
+.btn.primary { background: var(--danger); border-color: var(--ink); text-shadow: 2px 2px 0 var(--outline); }
+.btn.primary:hover, .btn.primary:focus-visible { background: var(--accent); color: var(--outline); text-shadow: none; }
+.btn.big { font-size: 1.6rem; padding: 1rem 3.2rem; animation: glow 3s ease-in-out infinite; }
+.btn:disabled { opacity: .6; cursor: wait; }
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative; min-height: 100svh; display: grid; place-items: center; overflow: hidden; text-align: center;
+  padding: 2rem 1rem;
+  background: linear-gradient(160deg, var(--bg), var(--bgLight), var(--panel), var(--bg));
+  background-size: 300% 300%; animation: drift 18s ease-in-out infinite;
+}
+#hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.hero-inner { position: relative; z-index: 1; display: grid; gap: 1.4rem; justify-items: center; }
+.eyebrow { margin: 0; color: var(--accent); letter-spacing: .25em; font-size: .85rem; }
+.tagline { margin: 0; font-size: clamp(1rem, 2.6vw, 1.5rem); }
+.hint { margin: 0; color: var(--inkDim); font-size: .85rem; }
+.cta-row { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; align-items: center; }
+.scroll-cue {
+  position: absolute; bottom: 1.2rem; left: 50%; translate: -50% 0; z-index: 1;
+  color: var(--inkDim); text-decoration: none; animation: bob 2s ease-in-out infinite;
+}
+
+.logo {
+  margin: 0; display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: .06em;
+  font-size: clamp(3rem, 14vw, 8rem); line-height: 1;
+}
+.logo span {
+  display: inline-block; color: var(--accent);
+  text-shadow: .06em .06em 0 var(--outline), 0 0 .4em var(--flameOut);
+  animation: hop 2.6s ease-in-out infinite;
+}
+.logo span:nth-child(2) { color: var(--danger); animation-delay: .1s; }
+.logo span:nth-child(3) { color: var(--info); animation-delay: .2s; }
+.logo span:nth-child(4) { color: var(--good); animation-delay: .3s; }
+.logo span:nth-child(5) { color: var(--flameOut); animation-delay: .4s; }
+.logo span:nth-child(6) { color: var(--helmHi); animation-delay: .5s; }
+.logo small { font-size: .38em; margin-left: .5em; color: var(--ink); letter-spacing: .3em; text-shadow: .08em .08em 0 var(--outline); }
+
+/* Effet d'entrée du hero (fade + slide) */
+.reveal-in { opacity: 0; translate: 0 24px; animation: enter .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
+
+/* ---------- Sections ---------- */
+.section { padding: 5rem 1.2rem; max-width: 1100px; margin: 0 auto; }
+.section.alt { max-width: none; background: var(--bgLight); border-block: 4px solid var(--panelEdge); }
+.section.alt > * { max-width: 1100px; margin-inline: auto; }
+.section-title {
+  margin: 0 0 2.4rem; text-align: center; color: var(--accent); letter-spacing: .12em;
+  font-size: clamp(1.8rem, 5vw, 2.8rem); text-shadow: 4px 4px 0 var(--outline);
+}
+.lead { text-align: center; color: var(--inkDim); margin: -1.4rem auto 2rem; max-width: 36rem; }
+.center { text-align: center; margin-top: 2.4rem; }
+
+/* Apparition au scroll (classe .visible ajoutée par IntersectionObserver) */
+.reveal { opacity: 0; translate: 0 32px; transition: opacity .7s ease, translate .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.reveal.visible { opacity: 1; translate: 0 0; }
+
+/* ---------- Cartes ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.4rem; }
+.card {
+  background: var(--panel); border: 4px solid var(--panelEdge); padding: 1.4rem; box-shadow: 0 6px 0 var(--outline);
+  transition: opacity .7s ease, translate .7s cubic-bezier(.2,.7,.2,1), border-color .2s, box-shadow .2s, transform .2s;
+}
+.card:hover { transform: translateY(-6px); border-color: var(--accent); box-shadow: 0 12px 0 var(--outline); }
+.card h3 { margin: .8rem 0 .4rem; color: var(--accent); }
+.card p { margin: 0; color: var(--inkDim); font-weight: normal; }
+.icon { width: 64px; height: 64px; image-rendering: pixelated; transition: transform .25s; }
+.card:hover .icon { transform: scale(1.15) rotate(-6deg); }
+
+/* ---------- Aperçu ---------- */
+.preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.4rem; }
+.preview-grid figure { margin: 0; }
+.preview-grid canvas {
+  width: 100%; height: auto; display: block; image-rendering: pixelated;
+  border: 4px solid var(--panelEdge); box-shadow: 0 6px 0 var(--outline); background: var(--bg);
+  transition: transform .2s, border-color .2s;
+}
+.preview-grid figure:hover canvas { transform: translateY(-4px); border-color: var(--accent); }
+figcaption { margin-top: .8rem; text-align: center; color: var(--inkDim); font-size: .9rem; font-weight: normal; }
+
+/* ---------- Formulaire ---------- */
+.form { max-width: 520px; margin: 0 auto; display: grid; gap: 1.2rem; background: var(--panel); border: 4px solid var(--panelEdge); padding: 1.6rem; box-shadow: 0 6px 0 var(--outline); }
+.field { display: grid; gap: .35rem; }
+label { color: var(--inkDim); font-size: .9rem; }
+input, textarea {
+  font: inherit; color: var(--ink); background: var(--bg); border: 3px solid var(--panelEdge); padding: .7rem .8rem; width: 100%;
+  transition: border-color .15s;
+}
+textarea { resize: vertical; }
+input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+.field.invalid input { border-color: var(--danger); }
+.error { margin: 0; min-height: 1.2em; color: var(--danger); font-size: .85rem; }
+.status { margin: 0; min-height: 1.4em; text-align: center; }
+.status.ok { color: var(--good); font-size: 1.1rem; }
+.status.ko { color: var(--danger); }
+.trap { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+
+/* ---------- Footer ---------- */
+.footer { text-align: center; padding: 2.4rem 1rem; color: var(--inkDim); border-top: 4px solid var(--panelEdge); font-size: .85rem; }
+.footer p { margin: .3rem 0; }
+
+/* ---------- Animations (douces) ---------- */
+@keyframes enter { to { opacity: 1; translate: 0 0; } }
+@keyframes hop { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(-.12em); } }
+@keyframes drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 6px 0 var(--outline), 0 0 0 0 transparent; } 50% { box-shadow: 0 6px 0 var(--outline), 0 0 28px 4px var(--danger); } }
+@keyframes bob { 50% { transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal, .reveal-in { opacity: 1; translate: 0 0; }
+}
+
+/* ---------- Mobile ---------- */
+body { overflow-x: hidden; }
+.hero-inner { width: 100%; max-width: 100vw; padding-inline: 1rem; }
+@media (max-width: 520px) {
+  .eyebrow { letter-spacing: .12em; font-size: .75rem; }
+  .btn.big { padding: .9rem 2.4rem; }
+  .section { padding: 3.5rem 1rem; }
+}
+
+/* =============================================================
+   Direction artistique fantasy / dorée + héros & coffres
+   (mêmes classes et mêmes couleurs que le jeu : palette partagée)
+   ============================================================= */
+.rarity-common { --rc: var(--rarityCommon); }
+.rarity-rare { --rc: var(--rarityRare); }
+.rarity-epic { --rc: var(--rarityEpic); }
+.rarity-legendary { --rc: var(--rarityLegendary); }
+.rarity-tag { color: var(--rc); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* Boutons dorés */
+.btn.primary {
+  background: linear-gradient(var(--goldHi), var(--gold) 45%, var(--goldDark));
+  border-color: var(--outline); color: var(--outline); text-shadow: none;
+  box-shadow: 0 6px 0 var(--outline), inset 0 0 0 2px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.btn.primary:hover, .btn.primary:focus-visible {
+  background: linear-gradient(var(--ink), var(--goldHi) 50%, var(--gold)); color: var(--outline);
+  box-shadow: 0 9px 0 var(--outline), inset 0 0 0 2px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.btn.big { animation: glow-gold 3s ease-in-out infinite; }
+@keyframes glow-gold {
+  0%, 100% { box-shadow: 0 6px 0 var(--outline), 0 0 0 0 transparent; }
+  50% { box-shadow: 0 6px 0 var(--outline), 0 0 30px 4px color-mix(in srgb, var(--gold) 70%, transparent); }
+}
+
+/* Hero : halo d'or derrière le titre, logo doré */
+.hero { background:
+  radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 55%),
+  linear-gradient(160deg, var(--bg), var(--bgLight), var(--panel), var(--bg));
+  background-size: 100% 100%, 300% 300%; }
+.logo span { color: var(--gold); text-shadow: 0.06em 0.06em 0 var(--outline), 0 0 0.45em var(--flameOut); }
+.logo span:nth-child(even) { color: var(--flameOut); }
+.section-title {
+  background: linear-gradient(var(--goldHi), var(--gold) 55%, var(--goldDark));
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(3px 3px 0 var(--outline));
+  text-shadow: none;
+}
+.card, .form { border-color: var(--goldDark); }
+.section.alt { border-color: var(--goldDark); }
+
+/* Héros flottants (idle) sous le titre */
+.party { display: flex; justify-content: center; align-items: flex-end; gap: clamp(4px, 2vw, 22px); margin-top: 0.4rem; flex-wrap: wrap; }
+.party-hero { position: relative; animation: float 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.55s); }
+.party-hero canvas { display: block; image-rendering: pixelated; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rc) 80%, transparent)); }
+.party-hero::after { /* ombre au sol */
+  content: ""; position: absolute; left: 15%; right: 15%; bottom: -6px; height: 8px; border-radius: 50%;
+  background: color-mix(in srgb, var(--outline) 70%, transparent); filter: blur(2px); z-index: -1;
+}
+
+/* Cartes de héros avec brillance selon la rareté */
+.hero-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.2rem; }
+.hero-card {
+  position: relative; overflow: hidden; display: grid; gap: 6px; padding: 1rem; text-align: center;
+  background: linear-gradient(var(--bg), var(--bgLight)); border: 4px solid var(--rc);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--rc) 40%, transparent);
+  transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.2s, box-shadow 0.2s;
+}
+.hero-card:hover { transform: translateY(-6px); box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 75%, transparent); }
+.hero-card.rarity-epic { box-shadow: 0 0 18px color-mix(in srgb, var(--rc) 55%, transparent); }
+.hero-card.rarity-legendary { box-shadow: 0 0 28px color-mix(in srgb, var(--rc) 70%, transparent); }
+.hero-card h3 { margin: 0; color: var(--ink); font-size: 1.05rem; }
+.hero-art { margin: 4px auto 0; image-rendering: pixelated; animation: float 3s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.4s); }
+.hero-stats { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 2px; font-size: 0.85rem; }
+.hero-stats li { display: flex; justify-content: space-between; color: var(--inkDim); }
+.hero-stats b { color: var(--accent); }
+.blurb { margin: 0; color: var(--inkDim); font-weight: normal; font-size: 0.8rem; line-height: 1.35; }
+.hero-card:not(.rarity-common)::after {
+  content: ""; position: absolute; inset: -40%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 42%, color-mix(in srgb, var(--rc) 35%, transparent) 50%, transparent 58%);
+  transform: translateX(-120%); animation: sheen 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 0.35s);
+}
+.hero-card.rarity-epic::after { animation-duration: 4s; }
+.hero-card.rarity-legendary::after {
+  animation-duration: 3s;
+  background: linear-gradient(115deg, transparent 38%, color-mix(in srgb, var(--goldHi) 55%, transparent) 50%, transparent 62%);
+}
+.rarity-legend { list-style: none; display: flex; justify-content: center; gap: 1.4rem; flex-wrap: wrap; padding: 0; margin: 2rem 0 0; }
+.rarity-legend li { color: var(--rc); letter-spacing: 0.1em; font-size: 0.9rem; }
+.rarity-legend li::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; background: var(--rc); box-shadow: 0 0 8px var(--rc); }
+
+/* Coffres */
+.chest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.4rem; }
+.chest-card {
+  display: grid; gap: 8px; justify-items: center; padding: 1.2rem; text-align: center;
+  background: linear-gradient(var(--bg), var(--panel)); border: 4px solid var(--panelEdge); box-shadow: 0 6px 0 var(--outline);
+  transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.2s, border-color 0.2s;
+}
+.chest-card:hover { transform: translateY(-6px); border-color: var(--gold); }
+.chest-card h3 { margin: 0; color: var(--ink); }
+.chest-art { width: 128px; height: 128px; image-rendering: pixelated; animation: float 3.4s ease-in-out infinite; }
+.chest-card:hover .chest-art { animation: wiggle 0.5s ease-in-out infinite; }
+.chest-card .price { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--gold); font-size: 1.15rem; }
+.chest-card .price canvas { width: 22px; height: 22px; image-rendering: pixelated; }
+.odds { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 3px; font-size: 0.85rem; }
+.odds li { display: flex; justify-content: space-between; padding: 2px 8px; border-left: 4px solid var(--rc); background: var(--bg); color: var(--inkDim); }
+.odds li.zero { opacity: 0.35; }
+.odds b { color: var(--ink); }
+.fair-note { text-align: center; color: var(--inkDim); margin: 2rem auto 0; max-width: 40rem; font-weight: normal; font-size: 0.9rem; }
+
+@keyframes float { 50% { transform: translateY(-7px); } }
+@keyframes wiggle { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }

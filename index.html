@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Bomber Game</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='10' r='6' fill='%232b2e44'/%3E%3Crect x='9' y='1' width='2' height='4' fill='%23ffd23f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- HUD -->
+    <header id="hud" hidden>
+      <div class="hud-group">
+        <span class="hud-label">VIES</span>
+        <span id="hud-lives" class="hud-hearts"></span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">NIVEAU</span>
+        <span id="hud-level" class="hud-value">1</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TEMPS</span>
+        <span id="hud-time" class="hud-value">0:00</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">PV</span>
+        <span id="hud-hp" class="hud-hp" title="Points de vie du héros"></span>
+      </div>
+      <div class="hud-group hud-wide">
+        <span class="hud-label" id="hud-goal-label">ENNEMIS</span>
+        <span id="hud-goal" class="hud-value">0</span>
+      </div>
+      <div class="hud-group hud-stats" id="hud-stats">
+        <span class="stat" id="chip-coins" title="Pièces gagnées pendant cette partie" hidden><img id="ico-coin" alt="Pièces"><b id="hud-coins">+0</b></span>
+        <span class="stat" title="Bombes"><img id="ico-bomb" alt="Bombes"><b id="hud-bombs">1</b></span>
+        <span class="stat" title="Portée"><img id="ico-flame" alt="Portée"><b id="hud-range">2</b></span>
+        <span class="stat" title="Vitesse"><img id="ico-speed" alt="Vitesse"><b id="hud-speed">1.0</b></span>
+        <span class="stat chip" id="chip-remote" title="Détonateur (E)"><img id="ico-remote" alt="Détonateur"></span>
+        <span class="stat chip" id="chip-pass" title="Traverse-bombes"><img id="ico-pass" alt="Traverse-bombes"></span>
+        <span class="stat chip" id="chip-shield" title="Bouclier"><img id="ico-shield" alt="Bouclier"><b id="hud-shield"></b></span>
+      </div>
+      <button type="button" id="btn-profile-hud" class="hud-profile" hidden title="Mon profil (met le jeu en pause)">PROFIL</button>
+    </header>
+
+    <!-- Scène de jeu + écrans -->
+    <main id="stage">
+      <canvas id="game" width="720" height="624"></canvas>
+      <button type="button" id="net-status" class="net-status" title="État de la connexion à Supabase (clic : retester)">Connexion…</button>
+
+      <!-- MENU -->
+      <section class="overlay" id="ov-menu">
+        <h1 class="logo" aria-label="Bomber Game">
+          <span>B</span><span>O</span><span>M</span><span>B</span><span>E</span><span>R</span>
+          <small>GAME</small>
+        </h1>
+        <p class="tagline">Pose des bombes. Détruis tout. Trouve la sortie.</p>
+        <div class="hero-pick" id="hero-pick" hidden>
+          <button type="button" id="hp-prev" aria-label="Héros précédent">&#8249;</button>
+          <div class="hp-card" id="hp-card">
+            <canvas id="hp-canvas" width="64" height="64" aria-hidden="true"></canvas>
+            <div class="hp-info">
+              <b id="hp-name">Recrue</b>
+              <span id="hp-rarity" class="rarity-tag">Commun</span>
+              <small id="hp-stats"></small>
+            </div>
+          </div>
+          <button type="button" id="hp-next" aria-label="Héros suivant">&#8250;</button>
+        </div>
+        <div class="menu-buttons">
+          <button class="btn primary" id="btn-play" type="button">JOUER</button>
+          <button class="btn" id="btn-howto" type="button">COMMENT JOUER</button>
+          <button class="btn" id="btn-scores" type="button">CLASSEMENT</button>
+          <button class="btn" id="btn-login" type="button">SE CONNECTER</button>
+          <button class="btn" id="btn-profile" type="button" hidden>MON PROFIL</button>
+          <button class="btn gold" id="btn-heroes" type="button" hidden>HÉROS &amp; COFFRES</button>
+          <button class="btn" id="btn-challenges" type="button">CHALLENGES</button>
+          <button class="btn" id="btn-missions" type="button">MISSIONS <i class="badge" id="mission-badge" hidden>0</i></button>
+        </div>
+        <p class="hint" id="menu-user" hidden></p>
+        <p class="hint blink">Appuie sur ENTRÉE pour jouer</p>
+        <a class="admin-link" href="dashboard.html">Dashboard admin</a>
+      </section>
+
+      <!-- AIDE -->
+      <section class="overlay" id="ov-howto" hidden>
+        <h2>COMMENT JOUER</h2>
+        <div class="howto">
+          <div class="howto-controls">
+            <p><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> <span>Se déplacer</span></p>
+            <p><kbd class="wide">ESPACE</kbd> <span>Poser une bombe</span></p>
+            <p><kbd>E</kbd> <span>Détonateur à distance</span></p>
+            <p><kbd>P</kbd> / <kbd>ÉCHAP</kbd> <span>Pause</span></p>
+            <p class="goal">Tue tous les ennemis, puis rejoins la sortie cachée sous un bloc.</p>
+          </div>
+          <ul id="powerup-legend" class="legend"></ul>
+        </div>
+        <button class="btn primary" type="button" data-close>RETOUR</button>
+      </section>
+
+      <!-- CLASSEMENT -->
+      <section class="overlay" id="ov-scores" hidden>
+        <h2 id="score-title">TOP 10</h2>
+        <ol id="score-list" class="scores"></ol>
+        <p id="score-note" class="hint"></p>
+        <div class="menu-buttons row">
+          <button class="btn primary" id="btn-scores-replay" type="button" hidden>REJOUER</button>
+          <button class="btn" type="button" data-close>MENU</button>
+        </div>
+      </section>
+
+      <!-- PAUSE -->
+      <section class="overlay" id="ov-pause" hidden>
+        <h2>PAUSE</h2>
+        <div class="menu-buttons">
+          <button class="btn primary" id="btn-resume" type="button">REPRENDRE</button>
+          <button class="btn" id="btn-profile-pause" type="button" hidden>MON PROFIL</button>
+          <button class="btn" id="btn-quit" type="button">QUITTER</button>
+        </div>
+        <p class="hint">P ou ÉCHAP pour reprendre</p>
+      </section>
+
+      <!-- RÉSULTAT D'UN CHALLENGE -->
+      <section class="overlay" id="ov-result" hidden>
+        <h2 id="rs-title">DÉFI TERMINÉ</h2>
+        <p class="hint" id="rs-sub"></p>
+        <ul class="result-stats" id="rs-stats"></ul>
+        <p class="coins-line" id="rs-coins"></p>
+        <div class="menu-buttons row">
+          <button class="btn primary" id="rs-replay" type="button">REJOUER</button>
+          <button class="btn" id="rs-challenges" type="button">CHALLENGES</button>
+          <button class="btn" id="rs-menu" type="button">MENU</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER -->
+      <section class="overlay" id="ov-gameover" hidden>
+        <h2 class="danger">GAME OVER</h2>
+        <p class="final-score">SCORE <b id="go-score">0</b></p>
+        <p class="hint" id="go-level">Niveau 1</p>
+        <form id="name-form" autocomplete="off">
+          <label for="name-input">Ton pseudo</label>
+          <input id="name-input" type="text" maxlength="10" placeholder="JOUEUR" spellcheck="false">
+          <div class="menu-buttons row">
+            <button class="btn primary" type="submit">ENREGISTRER</button>
+            <button class="btn" type="button" id="btn-skip">PASSER</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Contrôles tactiles -->
+    <div id="touch" hidden>
+      <div class="dpad">
+        <button type="button" data-act="up" aria-label="Haut">▲</button>
+        <button type="button" data-act="left" aria-label="Gauche">◀</button>
+        <button type="button" data-act="right" aria-label="Droite">▶</button>
+        <button type="button" data-act="down" aria-label="Bas">▼</button>
+      </div>
+      <div class="actions">
+        <button type="button" data-act="detonate" class="round small" aria-label="Détonateur">E</button>
+        <button type="button" data-act="bomb" class="round" aria-label="Bombe">BOMBE</button>
+        <button type="button" data-act="pause" class="round small" aria-label="Pause">II</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connexion / inscription -->
+  <div class="modal" id="login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lm-title">
+    <div class="modal-panel narrow">
+      <button class="modal-x" type="button" data-modal-close aria-label="Fermer">&times;</button>
+      <h2 id="lm-title">CONNEXION</h2>
+      <p class="modal-lead">Entre ton pseudo et ton email. Si le pseudo n'existe pas encore, ton profil est créé automatiquement.</p>
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="lg-pseudo">Pseudo</label>
+          <input id="lg-pseudo" type="text" maxlength="15" autocomplete="nickname">
+          <p class="error" id="lg-e-pseudo" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="lg-email">Email</label>
+          <input id="lg-email" type="email" maxlength="120" autocomplete="email">
+          <p class="error" id="lg-e-email" role="alert"></p>
+        </div>
+        <div id="lg-existing" class="chips" hidden></div>
+        <button class="btn primary" type="submit">CONTINUER</button>
+        <p class="modal-note" id="lg-status" role="status" aria-live="polite"></p>
+        <p class="modal-note">Ton profil est enregistré en ligne (Supabase). Pas de mot de passe : pseudo + email suffisent.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profil -->
+  <div class="modal" id="profile-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-panel">
+      <button class="modal-x" type="button" data-modal-close aria-label="Fermer">&times;</button>
+      <header class="pm-head">
+        <canvas id="pm-avatar" width="64" height="64" aria-hidden="true" title="Héros équipé"></canvas>
+        <div>
+          <h2 id="pm-title">MON PROFIL</h2>
+          <p class="modal-lead" id="pm-sub"></p>
+        </div>
+      </header>
+
+      <form id="profile-form" novalidate>
+        <fieldset>
+          <legend>IDENTITÉ</legend>
+          <div class="grid2">
+            <div class="field">
+              <label for="pf-pseudo">Pseudo (2-15 caractères)</label>
+              <input id="pf-pseudo" type="text" maxlength="15" autocomplete="off">
+              <p class="error" id="pf-e-pseudo" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="pf-email">Email</label>
+              <input id="pf-email" type="email" maxlength="120" autocomplete="off">
+              <p class="error" id="pf-e-email" role="alert"></p>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="pf-country">Pays (optionnel)</label>
+              <select id="pf-country"></select>
+              <p class="error" id="pf-e-country" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="pf-bio">Bio courte (optionnel) <span id="pf-bio-count" class="count">0/120</span></label>
+              <textarea id="pf-bio" rows="2" maxlength="120"></textarea>
+              <p class="error" id="pf-e-bio" role="alert"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>PRÉFÉRENCES DE JEU</legend>
+          <div class="grid2">
+            <div class="field">
+              <label for="pf-keys">Touches de déplacement</label>
+              <select id="pf-keys"></select>
+            </div>
+            <div class="field">
+              <label for="pf-difficulty">Difficulté par défaut</label>
+              <select id="pf-difficulty"></select>
+            </div>
+            <div class="field">
+              <label for="pf-theme">Thème visuel</label>
+              <select id="pf-theme"></select>
+            </div>
+            <div class="field">
+              <label for="pf-volume">Volume : <output id="pf-volume-out">70</output>%</label>
+              <input id="pf-volume" type="range" min="0" max="100" step="5">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input id="pf-sound" type="checkbox"> Effets sonores</label>
+            <label class="check"><input id="pf-music" type="checkbox"> Musique</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>STATISTIQUES</legend>
+          <dl class="stats-grid">
+            <div><dt>Meilleur score</dt><dd id="st-best">0</dd></div>
+            <div><dt>Parties jouées</dt><dd id="st-games">0</dd></div>
+            <div><dt>Niveau max</dt><dd id="st-level">0</dd></div>
+            <div><dt>Ennemis éliminés</dt><dd id="st-kills">0</dd></div>
+            <div><dt>Pièces</dt><dd id="st-coins">0</dd></div>
+            <div><dt>Coffres ouverts</dt><dd id="st-chests">0</dd></div>
+            <div><dt>Héros débloqués</dt><dd id="st-heroes">1</dd></div>
+            <div><dt>Inscrit le</dt><dd id="st-date">-</dd></div>
+          </dl>
+        </fieldset>
+
+        <div class="pm-save">
+          <button class="btn primary" type="submit">ENREGISTRER LES MODIFICATIONS</button>
+          <p class="status" id="pf-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <fieldset class="danger-zone">
+          <legend>COMPTE</legend>
+          <div class="pm-account">
+            <button class="btn" type="button" id="pf-reset">RÉINITIALISER MES STATS</button>
+            <button class="btn" type="button" id="pf-logout">SE DÉCONNECTER</button>
+            <button class="btn danger" type="button" id="pf-delete">SUPPRIMER MON PROFIL</button>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+
+  <!-- Héros & coffres -->
+  <div class="modal" id="heroes-modal" hidden role="dialog" aria-modal="true" aria-labelledby="hm-title">
+    <div class="modal-panel wide">
+      <button class="modal-x" type="button" data-modal-close aria-label="Fermer">&times;</button>
+      <header class="hm-head">
+        <h2 id="hm-title">HÉROS &amp; COFFRES</h2>
+        <p class="coins-badge"><canvas id="hm-coin-ico" width="16" height="16" aria-hidden="true"></canvas><b id="hm-coins">0</b> pièces <small id="hm-count"></small></p>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-collection" aria-selected="true">COLLECTION</button>
+        <button type="button" role="tab" id="tab-chests" aria-selected="false">COFFRES</button>
+      </div>
+      <section id="pane-collection"><div id="hero-grid" class="hero-grid"></div></section>
+      <section id="pane-chests" hidden>
+        <p class="modal-lead" id="chest-hint"></p>
+        <div id="chest-grid" class="chest-grid"></div>
+      </section>
+      <div id="chest-stage" class="chest-stage" hidden>
+        <canvas id="chest-canvas" width="480" height="340"></canvas>
+        <div id="chest-result" class="chest-result" aria-live="polite"></div>
+        <button class="btn primary" id="chest-done" type="button" hidden>CONTINUER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Missions -->
+  <div class="modal" id="missions-modal" hidden role="dialog" aria-modal="true" aria-labelledby="mm-title">
+    <div class="modal-panel wide">
+      <button class="modal-x" type="button" data-modal-close aria-label="Fermer">&times;</button>
+      <header class="hm-head">
+        <h2 id="mm-title">MISSIONS</h2>
+        <p class="coins-badge"><canvas id="mm-coin-ico" width="16" height="16" aria-hidden="true"></canvas><b id="mm-coins">0</b> pièces</p>
+      </header>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="mtab-campaign" aria-selected="true">CAMPAGNE</button>
+        <button type="button" role="tab" id="mtab-daily" aria-selected="false">DÉFIS DU JOUR</button>
+      </div>
+      <p class="modal-lead" id="mm-lead"></p>
+      <div id="mission-list" class="mission-list"></div>
+    </div>
+  </div>
+
+  <!-- Challenges -->
+  <div class="modal" id="challenges-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cm-title">
+    <div class="modal-panel wide">
+      <button class="modal-x" type="button" data-modal-close aria-label="Fermer">&times;</button>
+      <h2 id="cm-title">CHALLENGES</h2>
+      <p class="modal-lead">Des maps aux règles spéciales. Choisis un défi pour voir ses règles avant de le lancer.</p>
+      <div class="challenge-layout">
+        <div id="challenge-grid" class="challenge-grid" role="listbox" aria-label="Liste des challenges"></div>
+        <aside id="challenge-detail" class="challenge-detail" aria-live="polite">
+          <div class="cd-head">
+            <canvas id="cd-icon" width="16" height="16" aria-hidden="true"></canvas>
+            <div><h3 id="cd-name"></h3><span class="rarity-tag" id="cd-theme"></span></div>
+          </div>
+          <p id="cd-tagline" class="cd-tagline"></p>
+          <ul id="cd-rules" class="cd-rules"></ul>
+          <p class="cd-reward"><b>Récompense :</b> <span id="cd-reward"></span></p>
+          <p class="cd-best" id="cd-best"></p>
+          <button class="btn primary" id="cd-start" type="button">LANCER LE DÉFI</button>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation -->
+  <div class="modal top" id="confirm-modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="cf-msg">
+    <div class="modal-panel narrow">
+      <p id="cf-msg" class="cf-msg"></p>
+      <div class="pm-account">
+        <button class="btn danger" type="button" id="cf-yes">CONFIRMER</button>
+        <button class="btn" type="button" id="cf-no">ANNULER</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard admin — Bomber Game</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <!-- Écran de verrouillage : code admin -->
+  <section class="gate" id="gate">
+    <form class="gate-box" id="gate-form" autocomplete="off">
+      <h1>DASHBOARD</h1>
+      <p>Espace administrateur de Bomber Game</p>
+      <label for="gate-code">Code admin</label>
+      <input id="gate-code" type="password" autocomplete="off" autofocus>
+      <p class="error" id="gate-error" role="alert"></p>
+      <button class="btn primary" type="submit">ENTRER</button>
+      <a class="back" href="index.html">&larr; Retour au jeu</a>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="top-title">
+        <h1>DASHBOARD</h1>
+        <span class="live" id="live" data-state="off">Connexion…</span>
+      </div>
+      <div class="top-actions">
+        <a class="btn small" href="index.html">&larr; JEU</a>
+        <button class="btn small" id="btn-refresh" type="button">ACTUALISER</button>
+        <button class="btn small" id="btn-lock" type="button">VERROUILLER</button>
+      </div>
+    </header>
+
+    <section class="counters" id="counters" aria-label="Compteurs"></section>
+    <div class="notice" id="notice" role="alert" hidden></div>
+
+    <main id="tables"></main>
+
+    <footer class="foot">
+      Données lues et écrites directement dans Supabase. Code admin de démonstration : voir <code>config.js</code> (barrière simple, pas une vraie sécurité).
+    </footer>
+  </div>
+
+  <!-- Confirmation de suppression -->
+  <div class="modal" id="confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-msg">
+    <div class="modal-box">
+      <p id="confirm-msg"></p>
+      <div class="modal-actions">
+        <button class="btn danger" id="confirm-yes" type="button">SUPPRIMER</button>
+        <button class="btn" id="confirm-no" type="button">ANNULER</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>
