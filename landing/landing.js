@@ -18,7 +18,7 @@ const FORM_CONFIG = {
   mode: 'local',
   storageKey: 'bomber-game.contacts.v1',
   formspreeUrl: '', // ex. 'https://formspree.io/f/xxxxxxxx'
-  phpUrl: 'contact.php',
+  phpUrl: 'landing/contact.php' // relatif à la page d'accueil (index.html),
 };
 
 // ---- Palette -> variables CSS (même source de couleurs que le jeu) ----------

@@ -7,7 +7,7 @@
  *   1. Démarrer Apache et MySQL dans XAMPP.
  *   2. Importer landing/schema.sql dans phpMyAdmin (crée la base `bomber_game` et la table `contacts`).
  *   3. Dans landing.js, mettre mode: 'php'.
- *   4. Ouvrir http://localhost/bomber-game/landing/
+ *   4. Ouvrir http://localhost/bomber-game/
  * Ajuste les identifiants ci-dessous si besoin (XAMPP : root sans mot de passe par défaut).
  */
 header('Content-Type: application/json; charset=utf-8');

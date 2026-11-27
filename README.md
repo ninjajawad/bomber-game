@@ -12,7 +12,7 @@ Les modules ES6 sont bloqués par les navigateurs en `file://`, il faut donc un 
 cd bomber-game
 python serve.py
 ```
-puis ouvrir <http://localhost:8000>  (port au choix : `python serve.py 8080`).
+puis ouvrir <http://localhost:8000> (page d'accueil = landing ; le jeu est sur <http://localhost:8000/game.html>). Port au choix : `python serve.py 8080`).
 `serve.py` est préférable à `python -m http.server`, qui sert parfois les `.js` en `text/plain` sous Windows.
 
 **Option 2 — XAMPP** : démarrer Apache, puis ouvrir <http://localhost/bomber-game/>.
@@ -21,9 +21,9 @@ puis ouvrir <http://localhost:8000>  (port au choix : `python serve.py 8080`).
 
 ## Landing page
 
-Lancer le serveur (`python serve.py`) puis ouvrir <http://localhost:8000/landing/>. Le bouton **JOUER** mène au jeu (`../index.html`).
+La landing est la **page d'accueil** (`index.html` à la racine). Le bouton **JOUER** mène au jeu (`game.html`).
 La landing présente les héros (animés, brillance selon la rareté), les coffres avec leurs probabilités, un aperçu et le formulaire.
-Fichiers : `landing/index.html`, `landing/landing.css`, `landing/landing.js` (réutilise la palette et les sprites du jeu).
+Fichiers : `index.html` (racine), `landing/landing.css`, `landing/landing.js` (réutilise la palette et les sprites du jeu).
 
 ### Où vont les données du formulaire
 Le mode se règle dans `FORM_CONFIG.mode` en haut de `landing/landing.js` :
@@ -32,7 +32,7 @@ Le mode se règle dans `FORM_CONFIG.mode` en haut de `landing/landing.js` :
 |---|---|---|
 | `'local'` (défaut) | `localStorage` du navigateur du visiteur, clé `bomber-game.contacts.v1` (visible dans DevTools > Application). **Local à ce navigateur** : toi seul ne les verras pas depuis un autre poste | aucune |
 | `'formspree'` | Reçues par email / tableau de bord Formspree | créer un formulaire gratuit sur formspree.io, coller l'URL dans `formspreeUrl` |
-| `'php'` | Table MySQL `contacts` (id, pseudo, email, message, created_at) | XAMPP : importer `landing/schema.sql` dans phpMyAdmin, mettre `mode: 'php'`, ouvrir `http://localhost/bomber-game/landing/`. Le code est dans `landing/contact.php` (PDO, requêtes préparées) |
+| `'php'` | Table MySQL `contacts` (id, pseudo, email, message, created_at) | XAMPP : importer `landing/schema.sql` dans phpMyAdmin, mettre `mode: 'php'`, ouvrir `http://localhost/bomber-game/`. Le code est dans `landing/contact.php` (PDO, requêtes préparées) |
 
 Pour lire les données du mode local : console du navigateur, `JSON.parse(localStorage.getItem('bomber-game.contacts.v1'))`.
 
@@ -61,7 +61,7 @@ Ouvre `dashboard.html` (lien « Dashboard admin » en bas du menu) et entre le c
 ### Mettre le site en ligne gratuitement (Netlify)
 1. Crée un compte gratuit sur <https://app.netlify.com> (tu peux te connecter avec Google ou GitHub).
 2. Ouvre <https://app.netlify.com/drop>.
-3. **Glisse-dépose le dossier `bomber-game`** (le dossier lui-même, celui qui contient `index.html`) dans la zone indiquée.
+3. **Glisse-dépose le dossier `bomber-game`** (le dossier lui-même, celui qui contient `index.html` = la landing) dans la zone indiquée.
 4. Au bout de quelques secondes Netlify affiche un lien public du type `https://nom-aleatoire.netlify.app`. Envoie-le à ton prof : le jeu est sur `/`, le dashboard sur `/dashboard.html`.
 5. (Optionnel) *Site configuration → Change site name* pour un lien plus lisible. Pour mettre à jour : *Deploys → Drag and drop* le dossier de nouveau.
 
@@ -205,7 +205,7 @@ Un power-up au sol peut être détruit par une explosion. L'état des power-ups 
 ## Structure
 
 ```
-index.html            page, HUD et écrans (menu, aide, classement, pause, game over)
+game.html             le jeu : page, HUD et écrans (menu, aide, classement, pause, game over)
 serve.py              mini-serveur local
 css/style.css         styles (couleurs injectées depuis la palette JS)
 assets/sprites.js     sprites pixel-art générés par code (canvas)
